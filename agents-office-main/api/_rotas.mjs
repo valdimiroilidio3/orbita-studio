@@ -59,7 +59,7 @@ const TIPOS_TAREFA = {
 };
 /** A que sala cada tipo de tarefa pertence — para o filtro da mesa não mentir. */
 const DEPARTAMENTOS_POR_TIPO = {
-  investigar: 'prospeccao', mensagem: 'vendas', briefing: 'comando', codigo: 'engenharia', qa: 'engenharia',
+  escritorio: 'comando', investigar: 'prospeccao', mensagem: 'vendas', briefing: 'comando', codigo: 'engenharia', qa: 'engenharia',
   /* 1.89.0 */
   ata: 'comando', faq: 'comando',
   /* 1.88.0 */
