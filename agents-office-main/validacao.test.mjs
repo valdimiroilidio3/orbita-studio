@@ -147,3 +147,11 @@ test('agente: um pedido válido continua a ser aceite', () => {
   assert.equal(r.erro, undefined);
   assert.equal(r.agente.dept, 'sales');
 });
+
+/* ─── 6. As salas que a interface envia são as que o servidor aceita ─────── */
+
+test('escritório: as salas aceites pelo servidor são exatamente as que a interface envia', async () => {
+  const { SALA_PARA_TIPO } = await import('./src/ponte.js');
+  const { SALAS_DA_BASE } = await import('./api/_validar.mjs');
+  assert.deepEqual([...SALAS_DA_BASE].sort(), [...new Set(Object.values(SALA_PARA_TIPO))].sort());
+});

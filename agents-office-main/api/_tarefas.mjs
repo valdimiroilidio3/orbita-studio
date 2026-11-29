@@ -25,7 +25,7 @@ import { FORNECEDORES } from './_ia/catalogo.mjs';
 /* 1.55.0 · cada tarefa leva o seu orçamento e o seu custo */
 import { orcamento } from './_ia/router.mjs';
 import { garantirEsquemaDaMesa } from './_autoesquema.mjs';
-import { corpoObjeto, textoOpcional, booleanoOpcional, escolhaOpcional, IDS_AGENTES, SALAS_COM_LUGARES } from './_validar.mjs';
+import { corpoObjeto, textoOpcional, booleanoOpcional, escolhaOpcional, IDS_AGENTES, SALAS_DA_BASE } from './_validar.mjs';
 import { cambioDe, centimosDeMicro, custoDeUso, tectoDeCusto, eurosDeCentimos } from './_dinheiro.mjs';
 
 /** O que cada tipo de tarefa pede ao modelo. `alvo` diz que contexto é preciso. */
@@ -569,7 +569,7 @@ export async function registarDesfecho(repo, tarefa, r, { aprovacao = false } = 
 }
 
 /** Cria + corre, que é o que o botão «Criar tarefa» faz na mesa. */
-export async function criarECorrer({ repo, corpo = {}, env = {}, fetchImpl = fetch, TIPOS = {}, motor = null, garantir = garantirEsquemaDaMesa } = {}) {
+export async function criarECorrer({ repo, corpo = {}, env = {}, fetchImpl = fetch, TIPOS = {}, motor = null, garantir = garantirEsquemaDaMesa, agentesValidos = IDS_AGENTES } = {}) {
   /* Fase 2 do contrato · entradas validadas à mão (api/_validar.mjs): o que não é do
      tipo certo é recusado, não convertido em silêncio ("false" não é verdadeiro). */
   const obj = corpoObjeto(corpo);
@@ -586,6 +586,13 @@ export async function criarECorrer({ repo, corpo = {}, env = {}, fetchImpl = fet
   if (!filaV.ok) return { status: 400, corpo: { error: filaV.erro } };
   const pedV = textoOpcional(corpo.texto || corpo.pedido, { campo: 'o pedido', max: 4000 });
   if (!pedV.ok) return { status: 400, corpo: { error: pedV.erro } };
+  let salaV = { ok: true, valor: '' }, agenteV = { ok: true, valor: '' };
+  if (tipo === 'escritorio') {
+    salaV = escolhaOpcional(corpo.dept, { campo: 'a sala', permitidos: SALAS_DA_BASE });
+    if (!salaV.ok) return { status: 400, corpo: { error: salaV.erro } };
+    agenteV = escolhaOpcional(corpo.agente, { campo: 'o agente', permitidos: agentesValidos });
+    if (!agenteV.ok) return { status: 400, corpo: { error: agenteV.erro } };
+  }
   const entityId = idV.valor || null;
   const entidade = entidV.valor || null;
   const aprovacao = apV.valor;
@@ -620,7 +627,8 @@ export async function criarECorrer({ repo, corpo = {}, env = {}, fetchImpl = fet
          motivo — e o texto continua no pedido, sem se perder. */
       const cura = await garantir(repo, env).catch((x) => ({ ok: false, motivo: x.message }));
       if (!cura?.ok) {
-        return { status: 400, corpo: { error: `a base ainda não tem a coluna para o pedido escrito e a correção automática não resultou (${cura?.erro || cura?.motivo || 'sem motivo'}) — a tarefa não foi criada, para não perder o texto` } };
+        /* o detalhe da cura fica fora da resposta: pode trazer nomes internos da base */
+        return { status: 400, corpo: { error: 'a base ainda não tem a coluna para o pedido escrito e a correção automática não resultou — a tarefa não foi criada, para não perder o texto' } };
       }
       try {
         tarefa = await repo.tarefas.insert(registo);
@@ -632,7 +640,7 @@ export async function criarECorrer({ repo, corpo = {}, env = {}, fetchImpl = fet
   } else if (tipo === 'escritorio') {
     const registo = {
       ...base, entity_id: null, entidade: 'escritorio',
-      payload: { pedido, agente: String(corpo?.agente || ''), dept: String(corpo?.dept || ''), modelo: String(corpo?.modelo || ''), equipa: !!corpo?.equipa },
+      payload: { pedido, agente: agenteV.valor, dept: salaV.valor, modelo: String(corpo?.modelo || ''), equipa: !!corpo?.equipa },
       title: String(corpo?.titulo || pedido).slice(0, 160),
     };
     try {

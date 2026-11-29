@@ -15,6 +15,9 @@ import { AGENTS, DEPT_KEYS } from '../src/data.js';
 
 /* As salas que têm lugares. O Cérebro não tem secretárias (ver office.test.mjs). */
 export const SALAS_COM_LUGARES = Object.freeze([...DEPT_KEYS]);
+/* As salas como a base as conhece no pedido do escritório: são os valores de
+   SALA_PARA_TIPO em src/ponte.js (um teste confirma que estão sincronizados). */
+export const SALAS_DA_BASE = Object.freeze(new Set(['command', 'engineering', 'prospect', 'media', 'design', 'sales']));
 /* Os agentes que existem no escritório (49, de src/data.js). */
 export const IDS_AGENTES = new Set(AGENTS.map((a) => a.id));
 
