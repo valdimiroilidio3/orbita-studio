@@ -25,6 +25,7 @@ import { FORNECEDORES } from './_ia/catalogo.mjs';
 /* 1.55.0 · cada tarefa leva o seu orçamento e o seu custo */
 import { orcamento } from './_ia/router.mjs';
 import { garantirEsquemaDaMesa } from './_autoesquema.mjs';
+import { corpoObjeto, textoOpcional, booleanoOpcional, escolhaOpcional, IDS_AGENTES, SALAS_COM_LUGARES } from './_validar.mjs';
 import { cambioDe, centimosDeMicro, custoDeUso, tectoDeCusto, eurosDeCentimos } from './_dinheiro.mjs';
 
 /** O que cada tipo de tarefa pede ao modelo. `alvo` diz que contexto é preciso. */
@@ -569,21 +570,35 @@ export async function registarDesfecho(repo, tarefa, r, { aprovacao = false } = 
 
 /** Cria + corre, que é o que o botão «Criar tarefa» faz na mesa. */
 export async function criarECorrer({ repo, corpo = {}, env = {}, fetchImpl = fetch, TIPOS = {}, motor = null, garantir = garantirEsquemaDaMesa } = {}) {
-  const tipo = String(corpo?.kind || '').trim();
+  /* Fase 2 do contrato · entradas validadas à mão (api/_validar.mjs): o que não é do
+     tipo certo é recusado, não convertido em silêncio ("false" não é verdadeiro). */
+  const obj = corpoObjeto(corpo);
+  if (!obj.ok) return { status: 400, corpo: { error: obj.erro } };
+  const tipo = typeof corpo.kind === 'string' ? corpo.kind.trim() : '';
   if (!TIPOS[tipo]) return { status: 400, corpo: { error: 'tipo de tarefa desconhecido' } };
-  const entityId = String(corpo?.entityId || '').trim() || null;
-  const entidade = String(corpo?.entidade || '').trim() || null;
-  const aprovacao = !!corpo?.aprovacao;
+  const idV = textoOpcional(corpo.entityId, { campo: 'o identificador do registo', max: 120 });
+  if (!idV.ok) return { status: 400, corpo: { error: idV.erro } };
+  const entidV = textoOpcional(corpo.entidade, { campo: 'a entidade', max: 60 });
+  if (!entidV.ok) return { status: 400, corpo: { error: entidV.erro } };
+  const apV = booleanoOpcional(corpo.aprovacao, { campo: 'a aprovação' });
+  if (!apV.ok) return { status: 400, corpo: { error: apV.erro } };
+  const filaV = booleanoOpcional(corpo.fila, { campo: 'a fila' });
+  if (!filaV.ok) return { status: 400, corpo: { error: filaV.erro } };
+  const pedV = textoOpcional(corpo.texto || corpo.pedido, { campo: 'o pedido', max: 4000 });
+  if (!pedV.ok) return { status: 400, corpo: { error: pedV.erro } };
+  const entityId = idV.valor || null;
+  const entidade = entidV.valor || null;
+  const aprovacao = apV.valor;
   /* 1.67.0 · `fila: true` põe a tarefa na fila em vez de a correr já. É o que o
      ciclo (`api/_ia/ciclo.mjs`) vai buscar — e o que faz sentido quando quem
      pede não pode esperar 45 s por uma resposta de um modelo. */
-  const fila = corpo?.fila === true;
+  const fila = filaV.valor;
 
   /* 1.79.0 · o pedido de uma tarefa do escritório. Guarda-se em `payload`
      (supabase/orbita_1_79_0.sql). Se a base ainda não tiver a coluna, a tarefa
      NÃO falha: o pedido vai em `entidade` com o prefixo `pedido:` e o `lerAlvo`
      sabe lê-lo. O que não se faz é perder o que o dono escreveu. */
-  const pedido = String(corpo?.texto || corpo?.pedido || '').trim();
+  const pedido = pedV.valor;
   if (tipo === 'escritorio' && !pedido) {
     return { status: 400, corpo: { error: 'falta o pedido — uma tarefa do escritório sem texto não tem o que fazer' } };
   }
