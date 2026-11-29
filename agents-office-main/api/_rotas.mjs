@@ -1554,7 +1554,13 @@ export async function responder(repo, {
 
   if (caminhoLimpo === '/ops/tarefas' && m === 'POST') {
     if (!TIPOS_TAREFA[limpo(corpo?.kind)]) throw falha(400, 'tipo de tarefa desconhecido');
-    return criarECorrer({ repo, corpo, env, fetchImpl, TIPOS: TIPOS_TAREFA });
+    /* Fase 2 · o agente do escritório tem de existir: um dos 49 de data.js ou um
+       dos que o dono acrescentou na configuração das salas. */
+    const { IDS_AGENTES } = await import('./_validar.mjs');
+    const { limparAjustes } = await import('./_controlo.mjs');
+    const cfgSalas = await repo.ia.config.ler().then((c) => c?.salas).catch(() => null);
+    const agentesValidos = new Set([...IDS_AGENTES, ...limparAjustes(cfgSalas).agentes.map((a) => a.id)]);
+    return criarECorrer({ repo, corpo, env, fetchImpl, TIPOS: TIPOS_TAREFA, agentesValidos });
   }
   if (seg[0] === 'ops' && seg[1] === 'tarefas' && seg.length === 4 && m === 'POST') {
     const t = await repo.tarefas.byId(seg[2]);

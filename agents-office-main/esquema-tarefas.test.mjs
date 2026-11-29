@@ -107,6 +107,7 @@ test('1.89.1 · se a cura falhar, a tarefa é recusada com o motivo — e nada s
     repo, corpo: { kind: 'investigar', texto: 'Escreve a ata' }, TIPOS, motor: { pedir: async () => ({ texto: 'x' }) }, garantir, env: {},
   });
   assert.equal(r.status, 400);
-  assert.match(r.corpo.error, /POSTGRES_URL em falta/, 'diz porque a cura não resultou');
+  assert.match(r.corpo.error, /ligação à base não está configurada/, 'diz porque a cura não resultou, em termos gerais');
+  assert.doesNotMatch(r.corpo.error, /POSTGRES_URL/, 'sem nomes de variáveis na resposta');
   assert.match(r.corpo.error, /não foi criada/);
 });
