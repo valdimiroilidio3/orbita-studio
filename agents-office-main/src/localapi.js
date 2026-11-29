@@ -55,6 +55,7 @@ const TIPOS_PROJETO = [
 ];
 
 const TIPOS_TAREFA = {
+  escritorio: { label: 'Trabalho do escritório' },
   investigar: { label: 'Investigar o lead' },
   mensagem: { label: 'Escrever uma mensagem' },
   briefing: { label: 'Escrever o briefing' },
@@ -78,7 +79,7 @@ const TIPOS_TAREFA = {
 /* 1.57.2 · a mesma tabela do servidor e de `src/painel.js` (um teste confirma
    que as três não divergem) */
 const DEPARTAMENTOS_POR_TIPO = {
-  investigar: 'prospeccao', mensagem: 'vendas', briefing: 'comando', codigo: 'engenharia', qa: 'engenharia',
+  escritorio: 'comando', investigar: 'prospeccao', mensagem: 'vendas', briefing: 'design', codigo: 'engenharia', qa: 'engenharia',
   /* 1.89.0 */
   ata: 'comando', faq: 'comando',
   /* 1.88.0 */

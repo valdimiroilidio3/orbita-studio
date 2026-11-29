@@ -21,7 +21,7 @@
 // with the combined deliverable. Live: the server does it (serve.mjs runTeam, one Claude process per
 // desk); this page reads `task.team` off /api/tasks. Demo: the same theatre on a timer.
 import { DEPTS, AGENTS, DEPT_KEYS, NOME_SALA, SALAS_COM_ROTINAS, listaE } from './data.js';
-import { SEAT } from './agentes.js';
+import { postoDaTarefa } from './elenco.js';
 import { parseWhen, describe, nextRun, fromPicker, untilText } from './when.js';
 import { initCalendar } from './calendar.js'; // V3.2.1 (16 Sep 2026): the calendar on P
 import { fmtTime, fmtDate, fmtDateTime, normaliseHour } from './time.js';
@@ -196,7 +196,7 @@ export function initTasks(ctx) {
       opsSig = sig;
       const seen = new Set();
       for (const st of list) {
-        const agent = SEAT[st.kind] || st.agent || '';
+        const agent = postoDaTarefa(st.kind, st.agent).posto || '';
         if (!agentOf(agent)) continue;
         seen.add(st.id);
         const state = st.state === 'running' ? 'doing'

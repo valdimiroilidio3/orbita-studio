@@ -14,20 +14,9 @@
 import { DEPARTMENTS, KINDS, row as taskRow } from './tasks.mjs';
 import { filesOf } from './projects.mjs';
 
-/** O posto 3D que trata de cada tipo de tarefa — só agentes que já existem no escritório. */
-export const SEAT = {
-  'lead.pesquisar': 'vmail',     // AUDITOR DE WEBSITES
-  'lead.qualificar': 'ilm',      // QUALIFICADOR
-  'proposta.preparar': 'piper',  // PROPOSTAS
-  'mensagem.redigir': 'folo',    // SEGUIMENTOS
-  'projeto.briefing': 'dasst',   // UI E DESIGN SYSTEM
-  'projeto.gerar': 'crep',       // FRONTEND
-  'projeto.qa': 'qa',            // QA E TESTES
-  'projeto.corrigir': 'cass',    // BACKEND E INTEGRAÇÕES
-  'projeto.entregar': 'apay',    // DEPLOYS E INFRA
-  'conteudo.rascunho': 'newt',   // CONTEÚDO E NEWSLETTER
-  'command.revisao': 'elead',    // ORBITA DIRECTOR
-};
+/** O mapa SEAT é `src/elenco.js` (fonte única, derivado de ROTINA). */
+import { SEAT } from '../elenco.js';
+export { SEAT };
 
 /** Departamento de operação → departamento do escritório (os seis que já existem na cena). */
 export const DEPT_BRIDGE = {

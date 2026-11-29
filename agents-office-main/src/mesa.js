@@ -2335,7 +2335,7 @@ const dur = ms => (ms == null ? '' : ms < 1000 ? `${ms} ms` : `${(ms / 1000).toF
    resultado, created_at, finished_at }`; o cartão pedia `title`, `dept`,
    `attempts`, `result`… e escrevia títulos vazios. Isto aceita as duas formas,
    para que «nada funciona» deixe de ser verdade por um campo mal lido. */
-const DEPTO_DA_TAREFA = { investigar: 'prospeccao', mensagem: 'vendas', briefing: 'comando', codigo: 'engenharia', qa: 'engenharia' };
+const DEPTO_DA_TAREFA = { investigar: 'prospeccao', mensagem: 'vendas', briefing: 'design', codigo: 'engenharia', qa: 'engenharia' };
 
 /* 1.55.0 · números grandes sem separadores de milhar confundem («1234567
    micro-USD»). O custo é sempre do servidor: aqui só se formata. */

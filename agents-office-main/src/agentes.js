@@ -60,23 +60,7 @@ export const IDENTITY = {
   dasst: { role: 'Interfaces e componentes', does: 'Constrói os ecrãs e o design system: grelha, tipografia, componentes, estados e versões responsivas, tudo dentro da identidade da Órbita.' },
 };
 
-/** O posto que trata de cada tipo de tarefa — o mesmo mapa que `src/ops/live.mjs` usa no servidor.
- *  Um teste (`ops.test.mjs`) compara os dois, para não haver dois escritórios diferentes. */
-export const SEAT = {
-  'lead.pesquisar': 'vmail',
-  'lead.qualificar': 'ilm',
-  'proposta.preparar': 'piper',
-  'mensagem.redigir': 'folo',
-  'projeto.briefing': 'dasst',
-  'projeto.gerar': 'crep',
-  'projeto.qa': 'qa',
-  'projeto.corrigir': 'cass',
-  'projeto.entregar': 'apay',
-  'conteudo.rascunho': 'newt',
-  'command.revisao': 'elead',
-};
-
 export const roleOf = id => IDENTITY[id]?.role || '';
 export const doesOf = id => IDENTITY[id]?.does || '';
-/** Que posto recebe este tipo de tarefa (vazio se o tipo não tiver posto). */
-export const seatOf = kind => SEAT[kind] || '';
+
+/* O mapa de postos (SEAT) e postoDaTarefa vivem em src/elenco.js — fonte única. */

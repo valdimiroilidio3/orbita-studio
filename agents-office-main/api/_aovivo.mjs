@@ -23,20 +23,9 @@
      · nada de percentagens: tentativa, horas e resultado, como estão na base.
    =========================================================================== */
 
-/** O posto 3D que trata de cada tipo de tarefa (`src/ops/seat.mjs`). */
-export const SEAT = {
-  'lead.pesquisar': 'vmail',
-  'lead.qualificar': 'ilm',
-  'proposta.preparar': 'piper',
-  'mensagem.redigir': 'folo',
-  'projeto.briefing': 'dasst',
-  'projeto.gerar': 'crep',
-  'projeto.qa': 'qa',
-  'projeto.corrigir': 'cass',
-  'projeto.entregar': 'apay',
-  'conteudo.rascunho': 'newt',
-  'command.revisao': 'elead',
-};
+/** O mapa SEAT é `src/elenco.js` (fonte única, derivado de ROTINA). */
+import { SEAT } from './_elenco.mjs';
+export { SEAT };
 
 /** Departamento de operação → sala do escritório. */
 export const DEPT_BRIDGE = {
