@@ -25,7 +25,7 @@ export const DEPARTAMENTO_POR_TIPO = {
   escritorio: 'comando',
   investigar: 'prospeccao',
   mensagem: 'vendas',
-  briefing: 'comando',
+  briefing: 'design',
   codigo: 'engenharia',
   qa: 'engenharia',
   /* 1.89.0 */

@@ -122,11 +122,11 @@ test('agentes: o estado de cada sala sai das tarefas (a correr, bloqueada, na fi
   const { linhas, resumo } = estadoAgentes({ departamentos, tarefas: TAREFAS, agora: AGORA });
   const porId = Object.fromEntries(linhas.map((l) => [l.id, l]));
 
-  assert.equal(porId.comando.estado, 'espera-ti', 'a tarefa de briefing é do comando e espera por ti');
+  assert.equal(porId.design.estado, 'espera-ti', 'a tarefa de briefing é do design (ROTINA) e espera por ti');
+  assert.equal(porId.comando.estado, 'sem-trabalho', 'sem tarefas de comando — e diz-se');
   assert.equal(porId.prospeccao.estado, 'bloqueado', 'a de investigar falhou');
   assert.equal(porId.vendas.estado, 'na-fila', 'a de mensagem está na fila');
   assert.equal(porId.engenharia.estado, 'a-trabalhar', 'o código está a correr');
-  assert.equal(porId.design.estado, 'sem-trabalho', 'sem tarefas nenhumas — e diz-se');
   assert.equal(porId.prospeccao.ultimaFalha, null, 'a falha vem do servidor, não da lista crua');
   assert.equal(resumo.aTrabalhar, 1);
   assert.equal(resumo.bloqueados, 1);
