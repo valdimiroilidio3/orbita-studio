@@ -50,6 +50,50 @@ export const POSTO_DA_ROTINA = Object.fromEntries(
   Object.entries(ROTINA).filter(([, r]) => r.posto).map(([kind, r]) => [kind, r.posto]),
 );
 
+/* Vocabulário antigo (`src/ops/`): ainda existe em linhas antigas da base
+ * (`elenco.test.mjs`: «o antigo (lead.pesquisar) e o que o motor escreve»).
+ * Quando há tipo moderno equivalente, o posto vem de ROTINA; os restantes
+ * ficam aqui, com os postos que já tinham (todos são agentes do escritório). */
+const LEGADO_PARA_ROTINA = {
+  'lead.pesquisar': 'investigar',
+  'mensagem.redigir': 'mensagem',
+  'projeto.briefing': 'briefing',
+  'projeto.gerar': 'codigo',
+  'projeto.qa': 'qa',
+};
+const LEGADO_SEM_ROTINA = {
+  'lead.qualificar': 'ilm',
+  'proposta.preparar': 'piper',
+  'projeto.corrigir': 'cass',
+  'projeto.entregar': 'apay',
+  'conteudo.rascunho': 'newt',
+  'command.revisao': 'elead',
+};
+
+/** O posto que trata de cada tipo de trabalho — FONTE ÚNICA. `src/tasks.js`, `api/_aovivo.mjs`
+ *  e `src/ops/live.mjs` importam daqui; não há cópias. */
+export const SEAT = Object.freeze({
+  ...Object.fromEntries(Object.entries(LEGADO_SEM_ROTINA)),
+  ...Object.fromEntries(Object.entries(LEGADO_PARA_ROTINA).map(([antigo, kind]) => [antigo, POSTO_DA_ROTINA[kind]])),
+  ...POSTO_DA_ROTINA,
+});
+
+const AGENTES_DO_ESCRITORIO = new Set(LUGARES.map((a) => a.id));
+
+/** Que posto recebe uma tarefa. Regra explícita, sem posto inventado:
+ *  1. tipo com posto em ROTINA → esse posto (o agente pedido não o substitui);
+ *  2. tipo antigo ainda reconhecido → o posto de SEAT;
+ *  3. tipo sem posto (`escritorio`) ou desconhecido → o agente pedido, se existir no escritório;
+ *  4. caso contrário → `posto: null` («sem-posto»), e quem chama não mostra a tarefa no escritório. */
+export function postoDaTarefa(kind, agente) {
+  const k = String(kind || '');
+  const pedido = String(agente || '');
+  if (ROTINA[k] && ROTINA[k].posto) return { posto: ROTINA[k].posto, origem: 'rotina' };
+  if (Object.prototype.hasOwnProperty.call(SEAT, k)) return { posto: SEAT[k], origem: 'legado' };
+  if (AGENTES_DO_ESCRITORIO.has(pedido)) return { posto: pedido, origem: 'agente' };
+  return { posto: null, origem: 'sem-posto' };
+}
+
 /** O departamento da mesa (português) de cada tipo de trabalho. */
 export const DEPARTAMENTO_DA_ROTINA = Object.fromEntries(
   Object.entries(ROTINA).map(([kind, r]) => [kind, r.deptPt]),

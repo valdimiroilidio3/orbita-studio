@@ -25,7 +25,7 @@ import { ROTINA, elencoBase, rotinasDoPosto } from '../src/elenco.js';
 
 export {
   ROTINA, POSTO_DA_ROTINA, DEPARTAMENTO_DA_ROTINA, DEPARTAMENTO_EN_DA_ROTINA,
-  SALAS, SALA_DO_DEPARTAMENTO_PT, rotinasDoPosto, agentesDaSala,
+  SALAS, SALA_DO_DEPARTAMENTO_PT, rotinasDoPosto, agentesDaSala, SEAT, postoDaTarefa,
 } from '../src/elenco.js';
 
 /** A inversa, para o Control Center agrupar por sala. */
