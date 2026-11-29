@@ -24,6 +24,7 @@
    =========================================================================== */
 
 import { VERSAO } from './_versao.mjs';
+import { SALAS_COM_LUGARES } from './_validar.mjs';
 
 export const MAX_POR_SALA = 12;
 export const MAX_AGENTES_EXTRA = 60;
@@ -82,11 +83,18 @@ function idDe(nome, existentes) {
 }
 
 /** Junta um agente novo à sala. `porSala` = quantos já lá estão (base + extras). */
-export function comAgente(ajustes, { nome, dept, funcao } = {}, porSala = 0) {
+export function comAgente(ajustes, corpo = {}, porSala = 0) {
+  /* Fase 2 do contrato · campos validados à mão: o que não é texto é recusado
+     (nunca vira "[object Object]") e a sala tem de ser uma das que têm lugares. */
+  if (!corpo || typeof corpo !== 'object' || Array.isArray(corpo)) return { erro: 'o pedido do agente tem de ser um objeto' };
+  const { nome, dept, funcao } = corpo;
+  if (nome !== undefined && nome !== null && typeof nome !== 'string') return { erro: 'o nome do agente tem de ser texto' };
+  if (dept !== undefined && dept !== null && typeof dept !== 'string') return { erro: 'escolhe a sala do agente' };
+  if (funcao !== undefined && funcao !== null && typeof funcao !== 'string') return { erro: 'a função do agente tem de ser texto' };
   const n = texto(nome, 28);
   const d = texto(dept, 20);
   if (n.length < 2) return { erro: 'o agente precisa de um nome (2 caracteres ou mais)' };
-  if (!/^[a-z0-9-]{1,20}$/i.test(d)) return { erro: 'escolhe a sala do agente' };
+  if (!SALAS_COM_LUGARES.includes(d)) return { erro: 'escolhe uma sala com lugares para o agente' };
   const existentes = new Set(ajustes.agentes.map((a) => a.id));
   if (porSala + 1 > MAX_POR_SALA) {
     return { erro: `esta sala está no limite de ${MAX_POR_SALA} agentes — tira um antes de acrescentar outro` };
