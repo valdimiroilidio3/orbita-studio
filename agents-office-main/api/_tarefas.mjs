@@ -569,6 +569,13 @@ export async function registarDesfecho(repo, tarefa, r, { aprovacao = false } = 
 }
 
 /** Cria + corre, que é o que o botão «Criar tarefa» faz na mesa. */
+/** Motivo da cura falhada, em português e sem detalhes internos (nomes de variáveis, SQL, URLs). */
+function motivoDaCura(cura) {
+  const bruto = String(cura?.erro || cura?.motivo || '');
+  if (/em falta|não configurad|nao configurad|not set|missing|undefined/i.test(bruto)) return 'a ligação à base não está configurada no servidor';
+  return 'a correção automática da base falhou';
+}
+
 export async function criarECorrer({ repo, corpo = {}, env = {}, fetchImpl = fetch, TIPOS = {}, motor = null, garantir = garantirEsquemaDaMesa, agentesValidos = IDS_AGENTES } = {}) {
   /* Fase 2 do contrato · entradas validadas à mão (api/_validar.mjs): o que não é do
      tipo certo é recusado, não convertido em silêncio ("false" não é verdadeiro). */
@@ -627,8 +634,8 @@ export async function criarECorrer({ repo, corpo = {}, env = {}, fetchImpl = fet
          motivo — e o texto continua no pedido, sem se perder. */
       const cura = await garantir(repo, env).catch((x) => ({ ok: false, motivo: x.message }));
       if (!cura?.ok) {
-        /* o detalhe da cura fica fora da resposta: pode trazer nomes internos da base */
-        return { status: 400, corpo: { error: 'a base ainda não tem a coluna para o pedido escrito e a correção automática não resultou — a tarefa não foi criada, para não perder o texto' } };
+        /* o motivo diz-se em termos gerais: o texto original da cura pode trazer nomes de variáveis ou da base */
+        return { status: 400, corpo: { error: `a base ainda não tem a coluna para o pedido escrito e a correção automática não resultou (${motivoDaCura(cura)}) — a tarefa não foi criada, para não perder o texto` } };
       }
       try {
         tarefa = await repo.tarefas.insert(registo);
