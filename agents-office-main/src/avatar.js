@@ -414,18 +414,28 @@ export function makePerson(opts = {}) {
   const g = new THREE.Group();
 
   // pernas (visíveis de pé; escondidas ao sentar)
+  // Esqueleto: cada pivô é um OSSO (THREE.Bone) com o nome da parte do corpo. A geometria e as
+  // posições são as mesmas de antes (os pivôs eram THREE.Group); o que muda é haver uma
+  // hierarquia nomeada que a animação e a pele (SkinnedMesh) podem usar.
+  const ossos = {};
+  const osso = (nome, parent, x, y, z) => {
+    const b = new THREE.Bone(); b.name = nome; b.position.set(x, y, z);
+    ossos[nome] = b; parent.add(b); return b;
+  };
   const legs = new THREE.Group();
   const legGeo = capsule(0.16 * S, 0.75 * S, 3, 8);
   paint(legGeo, look.trousers || '#3E4048');
+  const pernaL = osso('perna_e', legs, -0.2 * S, 0.6 * S, 0);
+  const pernaR = osso('perna_d', legs, 0.2 * S, 0.6 * S, 0);
   const legL = new THREE.Mesh(legGeo.clone(), AVATAR_MATS.cloth);
   const legR = new THREE.Mesh(legGeo, AVATAR_MATS.cloth);
-  legL.position.set(-0.2 * S, 0.6 * S, 0); legR.position.set(0.2 * S, 0.6 * S, 0);
   legL.castShadow = legR.castShadow = true;
-  legs.add(legL, legR); g.add(legs);
+  pernaL.add(legL); pernaR.add(legR);
+  g.add(legs);
 
   // anca (pivô da inclinação do tronco)
-  const hips = new THREE.Group(); hips.position.y = 1.0 * S; g.add(hips);
-  const chest = new THREE.Group(); hips.add(chest);
+  const hips = osso('anca', g, 0, 1.0 * S, 0);
+  const chest = osso('tronco', hips, 0, 0, 0);
 
   const tg = torsoGeos(look, S);
   const torso = new THREE.Mesh(mergeGeos(tg), AVATAR_MATS.cloth);
@@ -434,24 +444,21 @@ export function makePerson(opts = {}) {
   chest.add(torso);
 
   // cabeça
-  const headG = new THREE.Group();
-  headG.position.set(0, 1.86 * S, 0);   // com pescoço: o crânio deixa de nascer dentro do casaco
+  const headG = osso('cabeca', chest, 0, 1.86 * S, 0);   // com pescoço: o crânio deixa de nascer dentro do casaco
   const hg = headGeos(look, S);
   const head = new THREE.Mesh(mergeGeos(hg), AVATAR_MATS.skin);
   head.castShadow = true; head.receiveShadow = true;
   hg.forEach((x) => x.dispose());
   headG.add(head);
-  chest.add(headG);
 
   // braços: ombro → cotovelo → punho → mão
-  const arm = (sign) => {
-    const sh = new THREE.Group();
-    sh.position.set(sign * 0.5 * S, SH_Y * S, 0);
+  const arm = (sign, lado) => {
+    const sh = osso(`ombro_${lado}`, chest, sign * 0.5 * S, SH_Y * S, 0);
     const upperG = capsule(0.155 * S, 0.32 * S, 4, 10); paint(upperG, look.suit);
     const upper = new THREE.Mesh(upperG, AVATAR_MATS.cloth);
     upper.position.y = -0.27 * S; upper.castShadow = true;
     sh.add(upper);
-    const elbow = new THREE.Group(); elbow.position.y = -ARM_A * S; sh.add(elbow);
+    const elbow = osso(`cotovelo_${lado}`, sh, 0, -ARM_A * S, 0);
     const foreG = capsule(0.135 * S, 0.28 * S, 4, 10); paint(foreG, look.suit);
     const fore = new THREE.Mesh(foreG, AVATAR_MATS.cloth);
     fore.position.y = -0.25 * S; fore.castShadow = true;   // cobre metade do antebraço (0.28S)
@@ -459,13 +466,12 @@ export function makePerson(opts = {}) {
     // punho da camisa
     const cuffG = cyl(0.132 * S, 0.122 * S, 0.045 * S, 10); paint(cuffG, look.shirt);
     elbow.add(new THREE.Mesh(at(cuffG, 0, -0.455 * S, 0), AVATAR_MATS.cloth));
-    const hand = new THREE.Group(); hand.position.y = -ARM_B * S; elbow.add(hand);
+    const hand = osso(`mao_${lado}`, elbow, 0, -ARM_B * S, 0);
     hand.add(handMesh(S, look.skin));
-    chest.add(sh);
     return { sh, elbow, hand, upper, fore };
   };
-  const armL = arm(1);      // lado +x do avatar = lado do teclado (o rato está no -x)
-  const armR = arm(-1);     // lado -x = lado do rato
+  const armL = arm(1, 'teclado');      // lado +x do avatar = lado do teclado (o rato está no -x)
+  const armR = arm(-1, 'rato');        // lado -x = lado do rato
 
   g.userData = {
     look, S, legs, legL, legR, hips, chest, torso, headG, head,
@@ -474,8 +480,26 @@ export function makePerson(opts = {}) {
     shL: armR.sh, shR: armL.sh,
     A: ARM_A * S, B: ARM_B * S, shY: SH_Y * S,
     cur: null, phase: 0,
+    // o esqueleto: todos os ossos, por ordem de hierarquia (anca primeiro)
+    ossos,
+    esqueleto: new THREE.Skeleton(Object.values(ossos)),
   };
   return g;
+}
+
+/** Mostra (ou esconde) as linhas do esqueleto de um agente. Só para ver; não muda a pose. */
+export function mostrarEsqueleto(g, visivel = true) {
+  const u = g.userData;
+  if (!u.ajudaEsqueleto) {
+    u.ajudaEsqueleto = new THREE.SkeletonHelper(g);
+    u.ajudaEsqueleto.name = 'ajuda-esqueleto';
+    u.ajudaEsqueleto.material.depthTest = false;
+    u.ajudaEsqueleto.material.transparent = true;
+    u.ajudaEsqueleto.renderOrder = 999;
+    g.add(u.ajudaEsqueleto);
+  }
+  u.ajudaEsqueleto.visible = visivel;
+  return u.ajudaEsqueleto;
 }
 
 /* ---------- IK de dois ossos ---------- */

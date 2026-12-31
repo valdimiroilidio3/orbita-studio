@@ -28,7 +28,7 @@ import { glassLayers } from './palette.js';
 import { corValida, tomDaParte } from './salas.js';
 // 27 out 2026: o avatar saiu dos builders para `src/avatar.js` (35 looks, mãos com IK). O teclado e
 // o rato têm mapa próprio (`src/deskmap.js`) para as mãos lhes chegarem a sério.
-import { makePerson, posePerson, poseWork } from './avatar.js';
+import { makePerson, posePerson, poseWork, mostrarEsqueleto } from './avatar.js';
 import { createEntrega } from './entrega.js'; // 1.80.0: ver o site, correr e levar o .zip
 import {
   RITMO, andamentoDoPosto, linhasDoPosto, perguntaDoChefe, proximaFala,
@@ -560,6 +560,7 @@ for (const a of AGENTS) {
   person.rotation.y = ANG + Math.PI; // face the monitor
   person.traverse(o => { if (o.isMesh) { o.userData.agentId = a.id; o.userData.dept = a.dept; personTargets.push(o); } });
   scene.add(person);
+  if (new URLSearchParams(location.hash.slice(1)).get('esqueleto') === '1') mostrarEsqueleto(person, true); // ver os ossos (#esqueleto=1)
 
   const warn = makeWarnSprite();
   warn.visible = false;
