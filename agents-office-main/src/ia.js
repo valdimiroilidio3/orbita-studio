@@ -292,7 +292,10 @@ export function cartaoFalhas(f, { esc, when }) {
   }
   const dias = Number(f.janelaDias) || 7;
   const semLeitura = Number(f.origensSemLeitura) || 0;
-  const avisos = alertasDeFornecedores(f.alertas, { esc, when });
+  /* 1.90.1 · A5 · sem leitura dos usos, a ausência de alertas não é um «tudo bem» */
+  const semAlertas = f.alertasLidos === false && f.alertasIndisponiveis
+    ? `<div class="ia-faixa warn" role="status">${esc(f.alertasIndisponiveis)}</div>` : '';
+  const avisos = alertasDeFornecedores(f.alertas, { esc, when }) + semAlertas;
   const faixa = f.total > 0
     ? `<div class="ia-faixa ${f.ultimas24h > 0 ? 'bad' : 'warn'}">${esc(f.frase || `${f.total} falha(s) nos últimos ${dias} dias`)}</div>`
     : `<div class="ia-faixa ${semLeitura ? 'warn' : 'ok'}">${esc(f.frase || `nenhuma falha nos últimos ${dias} dias`)}</div>`;
