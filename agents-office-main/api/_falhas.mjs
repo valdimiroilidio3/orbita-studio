@@ -117,6 +117,7 @@ export async function painelDeFalhas(repo, { agora = Date.now(), janelaDias = 7,
     tarefa: async () => (await repo.tarefas.list(300)).filter(Boolean).filter((t) => t.state === 'failed').map(porTarefa),
     modelo: async () => {
       usosLidos = (await repo.ia.uso.recentes(500)).filter(Boolean);
+      usosOk = true;
       return usosLidos.filter((l) => l.ok === false).map(porModelo);
     },
     imagem: async () => (await repo.geracoes.porPeriodo(desde, 500)).filter(Boolean).filter((g) => g.estado === 'falhou').map(porImagem),
@@ -126,6 +127,8 @@ export async function painelDeFalhas(repo, { agora = Date.now(), janelaDias = 7,
 
   /* 1.87.1 · as linhas de uso lidas uma vez: a origem «modelo» e o alerta de fornecedor usam as mesmas */
   let usosLidos = [];
+  /* 1.90.1 · A5 · sem leitura dos usos, não há alertas para avaliar: diz-se, não se cala */
+  let usosOk = false;
   const porOrigem = [];
   const todas = [];
   for (const o of ORIGENS) {
@@ -157,7 +160,8 @@ export async function painelDeFalhas(repo, { agora = Date.now(), janelaDias = 7,
     .slice(0, Math.max(1, Math.min(100, Number(limite) || 25)));
   const lidas = porOrigem.filter((o) => !o.indisponivel);
   const total = lidas.reduce((n, o) => n + o.total, 0);
-  const alertas = usosLidos.length ? saudeDosFornecedores(usosLidos, { agora }).alertas : [];
+  const alertas = usosOk ? saudeDosFornecedores(usosLidos, { agora }).alertas : [];
+  const origemUsos = porOrigem.find((o) => o.id === 'modelo');
 
   return {
     ok: true,
@@ -169,6 +173,8 @@ export async function painelDeFalhas(repo, { agora = Date.now(), janelaDias = 7,
     origensSemLeitura: porOrigem.filter((o) => o.indisponivel).length,
     /* 1.87.1 · fornecedores que caíram: 3 ou mais falhas seguidas nas últimas 24 h */
     alertas,
+    alertasLidos: usosOk,
+    alertasIndisponiveis: usosOk ? null : (origemUsos?.indisponivel ? `não foi possível ler os usos dos fornecedores (${origemUsos.indisponivel}) — os alertas não foram avaliados` : 'não foi possível ler os usos dos fornecedores — os alertas não foram avaliados'),
     porOrigem,
     recentes,
     frase: total === 0 && lidas.length === porOrigem.length
