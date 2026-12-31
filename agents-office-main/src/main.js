@@ -29,6 +29,7 @@ import { corValida, tomDaParte } from './salas.js';
 // 27 out 2026: o avatar saiu dos builders para `src/avatar.js` (35 looks, mãos com IK). O teclado e
 // o rato têm mapa próprio (`src/deskmap.js`) para as mãos lhes chegarem a sério.
 import { makePerson, posePerson, poseWork, mostrarEsqueleto } from './avatar.js';
+import { instanciarPrototipo } from './instancias.js'; // cadeiras por sala: uma malha instanciada por peça
 import { createEntrega } from './entrega.js'; // 1.80.0: ver o site, correr e levar o .zip
 import {
   RITMO, andamentoDoPosto, linhasDoPosto, perguntaDoChefe, proximaFala,
@@ -526,6 +527,8 @@ function agentInfo(id) {
 }
 
 /* desks + people per dept */
+const cadeirasPorSala = {};   // sala → { proto, matrizes }: as cadeiras, instanciadas no fim do ciclo
+const secretariasFixas = {};  // sala|peça → { dept, mesh, matrizes }: tampo, pernas e sapatas, instanciados no fim
 for (const a of AGENTS) {
   const dRT = deptRT[a.dept];
   const dept = DEPTS[a.dept];
@@ -547,10 +550,22 @@ for (const a of AGENTS) {
   // gamers. A semente muda o acessório de posto para posto (comando, telemóvel, barra de luz).
   const { group: desk, screenSet, caps, mouse } = makeDesk(dept.chip, live, { glass: dept.glass, seed: AGENTS.indexOf(a) });
   station.add(desk);
+  // as peças FIXAS da secretária (tampo, pernas, sapatas) saem do posto e são instanciadas por sala
+  station.updateMatrix(); desk.updateMatrix();
+  const transfPosto = station.matrix.clone().multiply(desk.matrix);
+  for (const m of [...desk.children]) {
+    if (!m.userData.estatica) continue;
+    desk.remove(m);
+    const chave = a.dept + '|' + m.userData.estatica;
+    if (!secretariasFixas[chave]) secretariasFixas[chave] = { dept: a.dept, mesh: m, matrizes: [] };
+    secretariasFixas[chave].matrizes.push(transfPosto.clone());
+  }
   screenSets.push({ screenSet, dept: a.dept, live, agentId: a.id });
-  const chair = makeChair({ glass: dept.glass, chip: dept.chip });
-  chair.position.set(0, 0, 1.75);
-  station.add(chair);
+  // a cadeira não é filha do posto: regista-se a sua matriz e no fim do ciclo as cadeiras de cada
+  // sala viram UMA malha instanciada por peça (ver `instanciarPrototipo`). Antes eram 49 × 3 malhas.
+  if (!cadeirasPorSala[a.dept]) cadeirasPorSala[a.dept] = { proto: makeChair({ glass: dept.glass, chip: dept.chip }), matrizes: [] };
+  station.updateMatrix();
+  cadeirasPorSala[a.dept].matrizes.push(station.matrix.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0, 1.75)));
   station.traverse(o => { if (o.isMesh) o.userData.dept = a.dept; }); // focus-dim tagging
   scene.add(station);
 
@@ -601,6 +616,15 @@ for (const a of AGENTS) {
     handOff: { x: MOUSE.x, z: MOUSE.z },
   };
 }
+// uma malha instanciada por peça e por sala (49 cadeiras = 3 × 6 malhas, em vez de 147)
+for (const [k, c] of Object.entries(cadeirasPorSala)) { c.grupo = instanciarPrototipo(c.proto, c.matrizes, { dept: k }); scene.add(c.grupo); }
+// as peças fixas das secretárias: uma malha instanciada por peça e por sala (49 × 3 malhas → 6 × 3)
+const fixasPorSala = {};
+for (const f of Object.values(secretariasFixas)) {
+  const proto = new THREE.Group(); proto.add(f.mesh);
+  (fixasPorSala[f.dept] ||= new THREE.Group()).add(instanciarPrototipo(proto, f.matrizes, { dept: f.dept }));
+}
+for (const g of Object.values(fixasPorSala)) scene.add(g);
 
 /* CONNECTORS — per-dept dock of MCP logos with back-and-forth traffic (AJ's spec, 2 Aug rev 2)
    V3.1: served, the list is the user's REAL MCP servers (GET /api/mcp) — the strip waits for it.
@@ -2940,6 +2964,10 @@ window.CC = { flyTo, zoomToDept, zoomOut, zoomToApproval, requestApproval, openA
     pixelRatio: renderer.getPixelRatio(), tamanho: { w: renderer.domElement.width, h: renderer.domElement.height } }),
   office: {
     depts: DEPTS, layout: LAYOUT, floors: floorReport(), plants: plantsRT, dressing: dressingRT,
+    // as cadeiras de cada sala, já instanciadas (um grupo por sala; ver src/instancias.js)
+    cadeiras: Object.fromEntries(Object.entries(cadeirasPorSala).map(([k, c]) => [k, c.grupo])),
+    // as peças fixas das secretárias de cada sala (tampo = `estatica: 'corpo'`), já instanciadas
+    secretariasFixas: fixasPorSala,
     // 28 out 2026: a sala-mestre e a circulação, para se poder olhar para elas sem adivinhar
     hall: hall && { ...hall.userData.hall },
     // 28 out 2026 (1.13.1): as paredes e o vão da porta — o teste lê daqui se a porta assenta num buraco

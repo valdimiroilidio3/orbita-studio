@@ -267,10 +267,21 @@ for (const id of Object.keys(R)) {
     const c = corpo.material.color;
     ok(Math.max(c.r, c.g, c.b) < 0.25, `${id}: o corpo da secretária não é preto (${c.getHexString()})`);
   }
+  // o tampo e as pernas são instanciados por sala (src/instancias.js): a cor também tem de ser preta lá
+  let tampoInst = null;
+  const grupoFixo = (win.CC.office.secretariasFixas || {})[dept];
+  if (grupoFixo) grupoFixo.traverse((o) => { if (o.isInstancedMesh && o.userData.estatica === 'corpo') tampoInst = o; });
+  ok(!!tampoInst, `${id}: o tampo da secretária não está instanciado na sala`);
+  if (tampoInst) {
+    const c = tampoInst.material.color;
+    ok(Math.max(c.r, c.g, c.b) < 0.25, `${id}: o tampo instanciado não é preto (${c.getHexString()})`);
+  }
   ok(halos >= 1, `${id}: a secretária tem luz mas não tem halo (${halos})`);
-  // a cadeira também leva a costura na cor da sala
+  // a cadeira também leva a costura na cor da sala. As cadeiras são instanciadas por sala
+  // (src/instancias.js): a costura é a malha instanciada da sala, não está dentro do posto.
   let ledCadeira = null;
-  st.traverse((o) => { if (o.isMesh && o.userData.part === 'deskLed' && !desk.getObjectById(o.id)) ledCadeira = o; });
+  const grupoCadeiras = (win.CC.office.cadeiras || {})[dept];
+  if (grupoCadeiras) grupoCadeiras.traverse((o) => { if (o.isInstancedMesh && o.userData.part === 'deskLed') ledCadeira = o; });
   ok(!!ledCadeira && esperado && '#' + ledCadeira.material.emissive.getHexString() === esperado.toLowerCase(),
     `${id}: a costura da cadeira não está na cor da sala`);
 }

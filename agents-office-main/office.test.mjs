@@ -411,8 +411,13 @@ test('a cadeira também é preta, com a costura na cor da sala', () => {
 });
 
 test('as peças ficam fundidas: uma secretária são poucas malhas, não trinta', () => {
+  // As peças FIXAS (tampo, filete, pernas, sapatas) saem do posto e são instanciadas por sala
+  // (src/instancias.js). O custo que fica por posto são as malhas que não são `estatica`.
   const { group } = makeDesk('#CFEBDD', null, { glass: '#1FA36B', seed: 0 });
-  const n = malhasDe(group).length;
+  const todas = malhasDe(group);
+  const fixas = todas.filter((m) => m.userData.estatica);
+  assert.equal(fixas.length, 3, 'as peças fixas são três malhas: tampo, filete e sapatas');
+  const n = todas.length - fixas.length;
   assert.ok(n <= 12, `demasiadas malhas por secretária (${n}) — o custo é por posto, e são 35`);
 });
 

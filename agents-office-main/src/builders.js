@@ -497,19 +497,22 @@ export function makeDesk(chip, live, opts = {}) {
   const g = new THREE.Group();
 
   const body = [], edge = [], matte = [], metal = [], led = [], accent = [], glow = [], glassy = [];
+  // as peças FIXAS (tampo, filete, pernas, sapatas, travessa) são iguais em todas as secretárias da
+  // sala: saem em malhas à parte, marcadas `estatica`, e main.js instancia-as por sala (src/instancias.js)
+  const estBody = [], estEdge = [], estMetal = [];
 
   /* ---------- o tampo ---------- */
   // `GEO.box(w, d, h)` cresce a partir da base: y vai de `y` a `y + h`. (Foi por isso que uma tarde
   // inteira de «o tampo está 11 cm abaixo do teclado» era falsa — o tampo já acabava em 2.32.)
-  body.push(place(GEO.box(5.2, 2.6, 0.22, 0.18), 0, DESK_TOP_Y - 0.22, 0));
-  edge.push(place(GEO.box(5.24, 2.64, 0.035, 0.19), 0, DESK_TOP_Y - 0.245, 0)); // o filete que apanha a luz
+  estBody.push(place(GEO.box(5.2, 2.6, 0.22, 0.18), 0, DESK_TOP_Y - 0.22, 0));
+  estEdge.push(place(GEO.box(5.24, 2.64, 0.035, 0.19), 0, DESK_TOP_Y - 0.245, 0)); // o filete que apanha a luz
   /* os pés: duas lâminas finas de metal, à moderna — em vez dos armários brancos */
   for (const sx of [-2.35, 2.35]) {
-    edge.push(place(GEO.box(0.26, 2.28, 2.02, 0.09), sx, 0.02, 0));       // a perna em grafite
-    metal.push(place(GEO.box(0.34, 2.32, 0.06, 0.02), sx, 0.02, 0));      // a sapata de metal
+    estEdge.push(place(GEO.box(0.26, 2.28, 2.02, 0.09), sx, 0.02, 0));    // a perna em grafite
+    estMetal.push(place(GEO.box(0.34, 2.32, 0.06, 0.02), sx, 0.02, 0));   // a sapata de metal
     led.push(place(GEO.box(0.02, 0.02, 1.9, 0.01), sx + (sx > 0 ? 0.14 : -0.14), 0.18, 0)); // a luz da perna
   }
-  body.push(place(GEO.box(4.5, 0.13, 0.14, 0.05), 0, 1.52, -1.02));       // travessa
+  estBody.push(place(GEO.box(4.5, 0.13, 0.14, 0.05), 0, 1.52, -1.02));    // travessa
   matte.push(place(GEO.box(3.4, 0.40, 0.10, 0.04), 0, 1.88, -0.98));      // calha de cabos
 
   /* ---------- o LED: por baixo do tampo, à volta, na cor da sala ---------- */
@@ -692,6 +695,10 @@ export function makeDesk(chip, live, opts = {}) {
   const edgeMesh = meshOf(edge, M.edge); edgeMesh.userData.part = 'desk'; g.add(edgeMesh);
   const matteMesh = meshOf(matte, M.matte); matteMesh.userData.part = 'deskMatte'; g.add(matteMesh);
   const metalMesh = meshOf(metal, M.metal); g.add(metalMesh);
+  // as peças fixas (ver o topo): malhas à parte, marcadas para main.js as instanciar por sala
+  const estBodyMesh = meshOf(estBody, M.body); if (estBodyMesh) { estBodyMesh.userData.part = 'desk'; estBodyMesh.userData.estatica = 'corpo'; g.add(estBodyMesh); }
+  const estEdgeMesh = meshOf(estEdge, M.edge); if (estEdgeMesh) { estEdgeMesh.userData.part = 'desk'; estEdgeMesh.userData.estatica = 'filete'; g.add(estEdgeMesh); }
+  const estMetalMesh = meshOf(estMetal, M.metal); if (estMetalMesh) { estMetalMesh.userData.estatica = 'metal'; g.add(estMetalMesh); }
   const ledMesh = meshOf(led, M.led, { shadow: false }); ledMesh.userData.part = 'deskLed'; g.add(ledMesh);
   const accentMesh = meshOf(accent, M.accent); g.add(accentMesh);
   const glassMesh = meshOf(glassy, M.glassPanel, { shadow: false }); if (glassMesh) g.add(glassMesh);
