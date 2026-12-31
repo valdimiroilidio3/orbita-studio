@@ -1053,7 +1053,10 @@ test('Pollinations anónimo: um modelo de comunidade NÃO é provado pela porta 
     fornec: 'pollinations', prov: FORNECEDORES.pollinations, chave: '', modelo: 'community/alguem/modelo-bonito',
     mensagens: [{ role: 'user', content: 'olá' }], fetchImpl,
   }), (e) => e instanceof ErroIA && e.codigo === 'avaria');
-  assert.equal(vistos.length, 1, 'o GET devolveria o modelo por omissão — isso não prova este modelo');
+  /* 1.90.1 · a repetição (A5) pode fazer uma segunda chamada à MESMA porta; o que
+     não pode acontecer é trocar para a porta GET, que devolveria o modelo por omissão. */
+  assert.equal(new Set(vistos).size, 1, 'nunca troca para a porta GET — isso não prova este modelo');
+  assert.ok(vistos.length <= 2, 'no máximo uma repetição');
 });
 
 /* ---------- 1.46.0 · uma mensagem pode levar uma imagem (digitalizar papel) ---------- */

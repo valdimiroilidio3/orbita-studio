@@ -184,7 +184,36 @@ function urlGetPollinations(prov, modelo, mensagens) {
   return `${prov.base}/${prompt}?${params}`;
 }
 
-export async function falar({
+/* 1.90.1 · A5 · repetição com espera, só no que vale a pena repetir.
+   Repete-se UMA vez, ao fim de ~1 s, e só para «rede» (a ligação caiu) e
+   «avaria» (5xx). Não se repete «tempo»: o pedido já gastou o limite e repeti-lo
+   duplicava a espera e o custo. Nem «limite», «crédito» ou chave recusada:
+   repetir não ajuda. Decisão do dono, 29 nov 2026. */
+export const ESPERA_REPETICAO_MS = 1000;
+const CODIGOS_REPETIVEIS = new Set(['rede', 'avaria']);
+
+/** Tempo que resta para repetir, dentro do orçamento total. 0 = não há tempo para repetir. */
+export function orcamentoDaRepeticao(timeoutMs, gastoMs, esperaMs = ESPERA_REPETICAO_MS) {
+  const restante = Number(timeoutMs) - Number(gastoMs) - Number(esperaMs);
+  return restante >= 2000 ? Math.round(restante) : 0;
+}
+
+export async function falar(args) {
+  const inicio = Date.now();
+  try {
+    return await falarUmaVez(args);
+  } catch (e) {
+    if (!CODIGOS_REPETIVEIS.has(e?.codigo)) throw e;
+    const espera = args?.esperaRepeticaoMs ?? ESPERA_REPETICAO_MS;
+    const restante = orcamentoDaRepeticao(args?.timeoutMs ?? 45000, Date.now() - inicio, espera);
+    if (restante === 0) throw e;
+    await new Promise((r) => setTimeout(r, espera));
+    /* a repetição usa só o tempo que sobra: nunca estoura o orçamento de quem chamou */
+    return falarUmaVez({ ...args, timeoutMs: restante });
+  }
+}
+
+async function falarUmaVez({
   fornec, prov, chave, modelo, mensagens, ferramentas = [],
   maxTokens = 1200, temperatura = 0.3, timeoutMs = 45000, fetchImpl = fetch,
 }) {
