@@ -3,6 +3,8 @@ import * as THREE from 'three';
 // V7 (26 out 2026): os builders recebem CORES, nunca salas. Quem sabe que sala é qual é o
 // main.js; quem sabe derivar tons de uma cor é a palette (pura, testável sem WebGL).
 import { glassLayers, tint, shade, mix, brass } from './palette.js';
+// PBR (normal + rugosidade) gerado por código: ver src/pbr.js. Só mexe no relevo e no brilho variável.
+import { aplicarPBR } from './pbr.js';
 // 27 out 2026: o teclado, o tapete e o rato têm UM sítio onde estão definidos (`deskmap.js`), porque
 // agora há mãos que têm de lhes chegar. Se estes números vivessem só aqui, o avatar adivinhava.
 import {
@@ -197,16 +199,16 @@ export function makePlinth(w, d, glassColor) {
   };
 
   // 1 · o tom fundo (opaco, recebe sombras — as sombras das secretárias vêem-se ATRAVÉS do vidro)
-  const base = rbox(w - 0.70, d - 0.70, 0.10, new THREE.MeshStandardMaterial({
+  const base = rbox(w - 0.70, d - 0.70, 0.10, aplicarPBR(new THREE.MeshStandardMaterial({
     color: L.base, roughness: 0.88, metalness: 0.0,
-  }), 0.7);
+  }), 'resina', { forca: 0.4 }), 0.7);
   base.position.y = 0;
   part(base, 'floorBase', L.base, { receiveShadow: true });
 
   // 2 · a aresta polida
-  const edge = rbox(w - 0.79, d - 0.79, 0.115, new THREE.MeshStandardMaterial({
+  const edge = rbox(w - 0.79, d - 0.79, 0.115, aplicarPBR(new THREE.MeshStandardMaterial({
     color: L.edge, roughness: 0.34, metalness: 0.06,
-  }), 0.68);
+  }), 'resina', { forca: 0.3 }), 0.68);
   edge.position.y = 0;
   part(edge, 'floorEdge', L.edge, { receiveShadow: true });
 
@@ -444,10 +446,10 @@ function deskMaterials(chip, glass) {
     /* 3 nov 2026 · o corpo era #1C1E23 com roughness .40: lia-se como plástico preto e, na vista
        geral, as seis salas ficavam com manchas escuras. Grafite mate, um tom acima — a mesma peça,
        a apanhar a luz em vez de a devolver. */
-    body: std({ color: '#26292F', roughness: 0.58, metalness: 0.18 }),   // grafite acetinado
+    body: aplicarPBR(std({ color: '#26292F', roughness: 0.58, metalness: 0.18 }), 'resina', { forca: 0.4 }),   // grafite acetinado
     edge: std({ color: '#3E434C', roughness: 0.38, metalness: 0.45 }),   // aresta maquinada
     matte: std({ color: '#101114', roughness: 0.95 }),                   // borracha: teclado, tapete, torre
-    metal: std({ color: '#3A3D44', roughness: 0.3, metalness: 0.8 }),
+    metal: aplicarPBR(std({ color: '#3A3D44', roughness: 0.3, metalness: 0.8 }), 'escovado', { forca: 0.5 }),
     accent: std({ color: chip, roughness: 0.55 }),
     led: std({ color: '#050507', emissive: glass, emissiveIntensity: 1.25, roughness: 0.6 }),
     glow: new THREE.MeshBasicMaterial({
@@ -2027,8 +2029,8 @@ export function makeRoomWalls(w, d, chip, ink, label, opts = {}) {
      de latão, uma COVA DE LUZ na cor da sala debaixo do remate e a placa em latão. E, sobretudo,
      tudo isto é FUNDIDO em cinco malhas (era uma malha por ripa: 48 por sala): cinco draw calls por
      sala em vez de sessenta. */
-  const wallMat = new THREE.MeshStandardMaterial({ color: '#F5F4EE', roughness: 0.94, metalness: 0 });
-  const ribMat = new THREE.MeshStandardMaterial({ color: '#EDEBE2', roughness: 0.92, metalness: 0 });
+  const wallMat = aplicarPBR(new THREE.MeshStandardMaterial({ color: '#F5F4EE', roughness: 0.94, metalness: 0 }), 'reboco', { forca: 0.35 });
+  const ribMat = aplicarPBR(new THREE.MeshStandardMaterial({ color: '#EDEBE2', roughness: 0.92, metalness: 0 }), 'reboco', { forca: 0.35 });
   const brassMat = new THREE.MeshStandardMaterial({ color: brass(room, 0.2), roughness: 0.3, metalness: 0.9 });
   const capMat = new THREE.MeshStandardMaterial({ color: ink, roughness: 0.55, metalness: 0.1 });
   const glassMat = new THREE.MeshStandardMaterial({
